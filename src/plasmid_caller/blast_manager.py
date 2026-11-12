@@ -1,8 +1,12 @@
 from __future__ import annotations
+import logging
 import subprocess
 from pathlib import Path
 from importlib import resources
 import sys
+
+logger = logging.getLogger(__name__)
+
 
 class BlastManager:
     """Manages BLAST binary access and execution"""
@@ -22,7 +26,6 @@ class BlastManager:
         self._blast_source: str | None = None
         self._versions: str | None = None
         # todo: convert to dict: zip - binaries | versions
-        # todo: add logging
 
     @property
     def blast_path(self) -> Path:
@@ -85,7 +88,7 @@ class BlastManager:
 
     def run_blast_command(self, binary, *args, **kwargs):
         """run any blast command using the managed binaries."""
-        print(f"Executing blast command using: {binary}")
+        logger.debug(f"Executing blast command using: {binary}")
         binary_path = self.get_binary_path(binary)
         if not binary_path.exists():
             raise FileNotFoundError(binary_path)
@@ -101,7 +104,7 @@ class BlastManager:
                 else:
                     cmd.extend([f"-{key}", str(value)])
         try:
-            print(f"Executing command: '{' '.join(cmd)}'")
+            logger.debug(f"Executing command: '{' '.join(cmd)}'")
             return subprocess.run(cmd, check=True, text=True, capture_output=True)
         except subprocess.CalledProcessError as e:
             raise RuntimeError(

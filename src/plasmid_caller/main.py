@@ -9,6 +9,7 @@ import glob
 import importlib.util
 import json
 import gzip
+import logging
 import os
 import pickle
 import re
@@ -19,8 +20,11 @@ from collections import defaultdict
 from pathlib import Path
 
 from . import __about__ as about
+from .logging_config import configure_logging
 
 __version__ = about.__version__
+
+logger = logging.getLogger(__name__)
 
 import pandas
 from Bio import SeqIO
@@ -47,7 +51,6 @@ from .scoring import (
 blast_manager = BlastManager()
 os.environ["PATH"] = f"{blast_manager.blast_path}:{os.environ['PATH']}"
 
-# todo: convert to logging, optimize visually
 # convert paths to pathlib.Path()s
 # write better tests for the scoring.
 # also finish HMM integration
@@ -96,7 +99,7 @@ def get_output_path(results_dir):
     cwd = Path(os.getcwd())
     output_path = os.path.join(cwd, results_dir)
     if not os.path.exists(output_path):
-        print(f"Creating output path: {output_path}")
+        logger.info(f"Creating output path: {output_path}")
         os.makedirs(output_path, exist_ok=True)
     return output_path
 
@@ -132,20 +135,20 @@ def _db_path(path_str: str = None) -> Path:
         pass
 
     # if package detection failed, check if running from src
-    print(
+    logger.warning(
         "Could not detect package location. We're going to look relative to the location of this file."
     )
     current_dir = Path(__file__).parent.absolute()
-    print(f"Current directory: {current_dir}")
+    logger.debug(f"Current directory: {current_dir}")
     # is db in the current source directory structure?
     repo_db_path = current_dir.parent / "db"
     if repo_db_path.exists():
         repo_db_contents = os.listdir(repo_db_path)
-        print("Found db directory relative to this file!")
-        print(f"Path: {repo_db_path}")
-        print(f"Contents: {repo_db_contents}")
+        logger.debug("Found db directory relative to this file!")
+        logger.debug(f"Path: {repo_db_path}")
+        logger.debug(f"Contents: {repo_db_contents}")
         return repo_db_path
-    print(
+    logger.warning(
         "Could not find db relative to package location or relative to this file. Defaulting to the container path: '/db'"
     )
     return Path("/db")  # if all else fails return the container path. (BAD)
@@ -170,7 +173,8 @@ def get_db_type(db_dir):
     db_prog_pairs: list[tuple[str, str]] = []
     for name, program, index in REQUIRED_DBS:
         if not (db_dir / name / index).is_file():
-            sys.exit(f"ERROR: Missing BLAST database: {db_dir / name / index}")
+            logger.error(f"Missing BLAST database: {db_dir / name / index}")
+            sys.exit(1)
         db_prog_pairs.append((str(db_dir / name / name), program))
     return db_prog_pairs
 
@@ -451,8 +455,7 @@ def parse_to_tsv(
         multi_table = tables_dir / f"{file_id}_multi_loci.tsv"
         if not multi_best_df.empty:
             multi_best_df.to_csv(multi_table, sep="\t", index=False)
-            if not args.quiet:
-                print(f"[pf32] wrote multi-PF32 loci table → {multi_table.name}")
+            logger.info(f"[pf32] wrote multi-PF32 loci table → {multi_table.name}")
         # attach concatenated name with all loci + loci flag to best_hits_df
         best_hits_df = (
             best_hits_df.set_index("contig_id")
@@ -470,12 +473,11 @@ def parse_to_tsv(
         
     best_hits_df.to_csv(best_table_path, sep="\t", index=False)
 
-    if not args.quiet:
-        print(
-            f"[{parsing_type}] wrote: "
-            f"{full_table_path.name} ({len(full_hits_df)} rows) | "
-            f"{best_table_path.name} ({len(best_hits_df)} rows)"
-        )
+    logger.info(
+        f"[{parsing_type}] wrote: "
+        f"{full_table_path.name} ({len(full_hits_df)} rows) | "
+        f"{best_table_path.name} ({len(best_hits_df)} rows)"
+    )
 
     return best_hits_df
 
@@ -510,10 +512,11 @@ def _infer_file_id(output_dir: Path, db_names: list[str]) -> str:
             continue
         for xml_file in xml_dir.glob("*_blast_results.xml"):
             return xml_file.stem.replace("_blast_results", "")
-    sys.exit(
-        "ERROR: --skip_blast without --input requires existing XML results "
+    logger.error(
+        "--skip_blast without --input requires existing XML results "
         "in the output directory, but none were found."
     )
+    sys.exit(1)
 
 
 def _discover_dbs(output_dir: Path) -> list[str]:
@@ -673,9 +676,24 @@ def main(args=None):
         help="Run without terminal output for workflow integration",
         default=False,
     )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Show detailed debug-level output.",
+        default=False,
+    )
+    parser.add_argument(
+        "--log-file",
+        type=Path,
+        default=None,
+        help="Also write a full debug-level log to this file, regardless of "
+             "--quiet/--verbose on the console.",
+    )
 
     # Parse the arguments
     args = parser.parse_args()
+
+    configure_logging(verbose=args.verbose, quiet=args.quiet, log_file=args.log_file)
 
     # Validate: need either --input or --skip_blast
     if args.input is None and not args.skip_blast:
@@ -701,9 +719,8 @@ def main(args=None):
 
         dbs_dir = args.database if args.database.exists() else _db_path("def_db")
 
-        if not args.quiet:
-            print(f"[skip_blast] Discovered databases: {db_names}")
-            print(f"[skip_blast] No FASTA input — using query_length from XML")
+        logger.info(f"[skip_blast] Discovered databases: {db_names}")
+        logger.info("[skip_blast] No FASTA input — using query_length from XML")
 
         # Collect all file_ids from XMLs across all databases
         all_file_ids = set()
@@ -713,8 +730,7 @@ def main(args=None):
                 all_file_ids.add(xml_file.stem.replace("_blast_results", ""))
 
         all_file_ids = sorted(all_file_ids)
-        if not args.quiet:
-            print(f"[skip_blast] Found {len(all_file_ids)} assemblies to process")
+        logger.info(f"[skip_blast] Found {len(all_file_ids)} assemblies to process")
 
         # Process each assembly across all databases
         all_summary_frames = []
@@ -729,8 +745,7 @@ def main(args=None):
 
                 xml_file = results_dir / f"{file_id}_blast_results.xml"
                 if not xml_file.exists():
-                    if not args.quiet:
-                        print(f"  WARNING: {xml_file.name} not found, skipping")
+                    logger.warning(f"{xml_file.name} not found, skipping")
                     continue
 
                 full_table = tables_dir / f"{file_id}_all.tsv"
@@ -768,8 +783,7 @@ def main(args=None):
 
                 all_summary_frames.append(summary_df)
 
-                if not args.quiet:
-                    print(f"  [OK] {file_id}: {len(summary_df)} contigs")
+                logger.info(f"[OK] {file_id}: {len(summary_df)} contigs")
 
         # Combined summary across all assemblies
         if all_summary_frames:
@@ -789,22 +803,20 @@ def main(args=None):
             json_path = args.output / "summary_best_hits.json"
             json_path.write_text(json.dumps(best_map, indent=4))
 
-            if not args.quiet:
-                n_filtered = (filtered_df["filtered_call"] == "unclassified").sum() - \
-                             (combined_df["final_call"] == "unclassified").sum()
-                print(f"\nProcessed {len(all_file_ids)} assemblies, "
-                      f"{len(combined_df)} total contigs")
-                print(f"Wrote all calls (unfiltered) -> {all_calls_path}")
-                print(f"Wrote best hits (filtered, {n_filtered} contigs "
-                      f"below {MIN_CALL_BP}bp) -> {filtered_path}")
-                print(f"Wrote dictionary of final calls -> {json_path}")
+            n_filtered = (filtered_df["filtered_call"] == "unclassified").sum() - \
+                         (combined_df["final_call"] == "unclassified").sum()
+            logger.info(f"Processed {len(all_file_ids)} assemblies, "
+                        f"{len(combined_df)} total contigs")
+            logger.info(f"Wrote all calls (unfiltered) -> {all_calls_path}")
+            logger.info(f"Wrote best hits (filtered, {n_filtered} contigs "
+                        f"below {MIN_CALL_BP}bp) -> {filtered_path}")
+            logger.info(f"Wrote dictionary of final calls -> {json_path}")
 
     else:
         # --- SINGLE FILE MODE: original behavior ---
         dbs_dir = args.database
         dbs = get_db_type(dbs_dir)
-        if not args.quiet:
-            print(f"Databases to run against: {dbs}")
+        logger.info(f"Databases to run against: {dbs}")
 
         if have_fasta:
             file_id = get_file_id(args.input)
@@ -812,12 +824,11 @@ def main(args=None):
             db_names = [Path(db[0]).stem for db in dbs]
             file_id = _infer_file_id(args.output, db_names)
 
-        if not args.quiet:
-            print(f"Input file: {args.input}")
-            print(f"Output directory: {args.output}")
-            print(f"Job threads: {args.threads}")
-            print(f"Databases: {args.database}")
-            print(f"Skip BLAST?: {args.skip_blast}")
+        logger.info(f"Input file: {args.input}")
+        logger.info(f"Output directory: {args.output}")
+        logger.info(f"Job threads: {args.threads}")
+        logger.info(f"Databases: {args.database}")
+        logger.info(f"Skip BLAST?: {args.skip_blast}")
 
         # --- Sanitize FASTA (only when we have one) ---
         if have_fasta:
@@ -847,7 +858,8 @@ def main(args=None):
             xml_file = results_dir / f"{file_id}_blast_results.xml"
 
             if not xml_file.exists():
-                sys.exit(f"ERROR: Expected XML not found: {xml_file}")
+                logger.error(f"Expected XML not found: {xml_file}")
+                sys.exit(1)
 
             full_table = tables_dir / f"{file_id}_all.tsv"
             best_table = tables_dir / f"{file_id}_best.tsv"
@@ -897,14 +909,12 @@ def main(args=None):
         if have_fasta:
             renamed_fa = args.output / f"{file_id}_renamed.fasta"
             rename_fasta_headers(sanitized_fa, renamed_fa, best_map, file_id)
-            if not args.quiet:
-                print(f"Wrote renamed fasta file -> {renamed_fa}")
+            logger.info(f"Wrote renamed fasta file -> {renamed_fa}")
 
-        if not args.quiet:
-            print(f"Wrote all calls (unfiltered) -> {all_calls_path}")
-            print(f"Wrote best hits (filtered) -> {summary_path}")
-            print(f"Wrote dictionary of final calls -> {json_path}")
-            print(f"Wrote genospecies calls -> {genospecies_calls_path}")
+        logger.info(f"Wrote all calls (unfiltered) -> {all_calls_path}")
+        logger.info(f"Wrote best hits (filtered) -> {summary_path}")
+        logger.info(f"Wrote dictionary of final calls -> {json_path}")
+        logger.info(f"Wrote genospecies calls -> {genospecies_calls_path}")
 
     return 0
 

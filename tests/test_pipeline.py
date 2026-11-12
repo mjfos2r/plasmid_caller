@@ -24,10 +24,11 @@ def test_get_db_type_resolves_exactly_two_and_ignores_nested_copies(tmp_path):
     ]
 
 
-def test_get_db_type_exits_when_a_database_is_missing(tmp_path):
+def test_get_db_type_exits_when_a_database_is_missing(tmp_path, caplog):
     make_db(tmp_path, "wp.nsq")
-    with pytest.raises(SystemExit, match="pf32.psq"):
+    with pytest.raises(SystemExit, match="1"):
         pc.get_db_type(tmp_path)
+    assert "pf32.psq" in caplog.text
 
 
 def test_run_blast_raises_on_failure(tmp_path):

@@ -1,10 +1,13 @@
 """Reference-based genospecies annotation and per-assembly composition."""
 import csv
+import logging
 import math
 import warnings
 from pathlib import Path
 
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 UNCLASSIFIED = 'unclassified'
 AMBIGUOUS = 'ambiguous'
@@ -156,6 +159,6 @@ def write_genospecies_composition(summary, output):
     )
     
     composition.to_csv(output, sep='\t', index=False, float_format='%.6f')
-    print(f"Output genospecies composition to {output}")
+    logger.info(f"Output genospecies composition to {output}")
     
     return composition
