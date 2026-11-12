@@ -40,6 +40,19 @@ BOX3 = "TTAGTATA"
 BOX3_START_1INDEXED = 14  # position of box3's first base, counting the terminal nucleotide as 1
 BOX3_MAX_MISMATCHES = 1  # observed in 3 of 19 real B31 telomeres (Tourand et al. 2009)
 
+# Tourand et al.'s own isolated, purpose-sequenced telomere reads land box3 at
+# EXACTLY position 14 every time (0 variance across all 19) -- but a real
+# whole-genome assembly can call the literal terminal base a couple of bp
+# differently than that dedicated approach did (even Tourand et al. flag this
+# kind of ambiguity themselves: non-templated residues and mixed reads right
+# at the terminus). A real example: the bundled B31 reference assembly's own
+# lp54 contig places an exact (0-mismatch) box3 match at position 12, not 14.
+# Treating that as "internal" (present, but not the terminus) would be wrong
+# -- it's a boundary-calling difference, not a structural problem -- so
+# "at_position" accepts a small window around the expected start rather than
+# requiring an exact match.
+BOX3_POSITION_TOLERANCE = 5
+
 BOX1_ORIGINAL = "TATAAT"      # Type 1, positions 2-7
 BOX1_MODIFIED = "TATTAT"      # Type 2, positions 5-10
 
@@ -86,21 +99,29 @@ def _mismatches(a: str, b: str) -> int:
 def _find_box3(window: str) -> tuple[str | None, int | None, int | None]:
     """("at_position"|"elsewhere"|None, 0-indexed position, mismatches)."""
     expected_start = BOX3_START_1INDEXED - 1
-    expected = window[expected_start:expected_start + len(BOX3)].upper()
-    if len(expected) == len(BOX3):
-        mm = _mismatches(expected, BOX3)
-        if mm <= BOX3_MAX_MISMATCHES:
-            return "at_position", expected_start, mm
+    near_positions = range(max(0, expected_start - BOX3_POSITION_TOLERANCE),
+                            expected_start + BOX3_POSITION_TOLERANCE + 1)
 
-    best = None
+    best_at_position = None
+    for i in near_positions:
+        candidate = window[i:i + len(BOX3)].upper()
+        if len(candidate) != len(BOX3):
+            continue
+        mm = _mismatches(candidate, BOX3)
+        if mm <= BOX3_MAX_MISMATCHES and (best_at_position is None or mm < best_at_position[2]):
+            best_at_position = ("at_position", i, mm)
+    if best_at_position:
+        return best_at_position
+
+    best_elsewhere = None
     for i in range(len(window) - len(BOX3) + 1):
-        if i == expected_start:
+        if i in near_positions:
             continue
         candidate = window[i:i + len(BOX3)].upper()
         mm = _mismatches(candidate, BOX3)
-        if mm <= BOX3_MAX_MISMATCHES and (best is None or mm < best[2]):
-            best = ("elsewhere", i, mm)
-    return best or (None, None, None)
+        if mm <= BOX3_MAX_MISMATCHES and (best_elsewhere is None or mm < best_elsewhere[2]):
+            best_elsewhere = ("elsewhere", i, mm)
+    return best_elsewhere or (None, None, None)
 
 
 def _classify_box1(window: str) -> int:
