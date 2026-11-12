@@ -1,0 +1,22 @@
+{
+  "version": "1.2",
+  "dbname": "partition_block",
+  "dbtype": "Protein",
+  "db-version": 5,
+  "description": "partition_block.fasta",
+  "number-of-letters": 14586,
+  "number-of-sequences": 58,
+  "last-updated": "2026-11-12T15:30:00",
+  "number-of-volumes": 1,
+  "bytes-total": 168741,
+  "bytes-to-cache": 15221,
+  "files": [
+    "partition_block.pdb",
+    "partition_block.phr",
+    "partition_block.pin",
+    "partition_block.pot",
+    "partition_block.psq",
+    "partition_block.ptf",
+    "partition_block.pto"
+  ]
+}

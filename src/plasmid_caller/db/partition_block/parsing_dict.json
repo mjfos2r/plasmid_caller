@@ -1,0 +1,408 @@
+{
+  "BB_0212_B31_chromosome_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_0212",
+    "plasmid": "chromosome",
+    "source_accession": "AE000783.1",
+    "strain": "B31"
+  },
+  "BB_A19_B31_lp54_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_A19",
+    "plasmid": "lp54",
+    "source_accession": "AE000790.2",
+    "strain": "B31"
+  },
+  "BB_A21_B31_lp54_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_A21",
+    "plasmid": "lp54",
+    "source_accession": "AE000790.2",
+    "strain": "B31"
+  },
+  "BB_B10_B31_cp26_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_B10",
+    "plasmid": "cp26",
+    "source_accession": "AE000792.1",
+    "strain": "B31"
+  },
+  "BB_B13_B31_cp26_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_B13",
+    "plasmid": "cp26",
+    "source_accession": "AE000792.1",
+    "strain": "B31"
+  },
+  "BB_C01_B31_cp9_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_C01",
+    "plasmid": "cp9",
+    "source_accession": "AE000791.1",
+    "strain": "B31"
+  },
+  "BB_C02_B31_cp9_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_C02",
+    "plasmid": "cp9",
+    "source_accession": "AE000791.1",
+    "strain": "B31"
+  },
+  "BB_C03_B31_cp9_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_C03",
+    "plasmid": "cp9",
+    "source_accession": "AE000791.1",
+    "strain": "B31"
+  },
+  "BB_D14_B31_lp17_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_D14",
+    "plasmid": "lp17",
+    "source_accession": "AE000793.2",
+    "strain": "B31"
+  },
+  "BB_E18_B31_lp25_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_E18",
+    "plasmid": "lp25",
+    "source_accession": "AE000785.1",
+    "strain": "B31"
+  },
+  "BB_E20_B31_lp25_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_E20",
+    "plasmid": "lp25",
+    "source_accession": "AE000785.1",
+    "strain": "B31"
+  },
+  "BB_E21_B31_lp25_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_E21",
+    "plasmid": "lp25",
+    "source_accession": "AE000785.1",
+    "strain": "B31"
+  },
+  "BB_F14_B31_lp28-1_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_F14",
+    "plasmid": "lp28-1",
+    "source_accession": "AE000794.2",
+    "strain": "B31"
+  },
+  "BB_F23_B31_lp28-1_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_F23",
+    "plasmid": "lp28-1",
+    "source_accession": "AE000794.2",
+    "strain": "B31"
+  },
+  "BB_F25_B31_lp28-1_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_F25",
+    "plasmid": "lp28-1",
+    "source_accession": "AE000794.2",
+    "strain": "B31"
+  },
+  "BB_F26_B31_lp28-1_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_F26",
+    "plasmid": "lp28-1",
+    "source_accession": "AE000794.2",
+    "strain": "B31"
+  },
+  "BB_G07_B31_lp28-2_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_G07",
+    "plasmid": "lp28-2",
+    "source_accession": "AE000786.1",
+    "strain": "B31"
+  },
+  "BB_G09_B31_lp28-2_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_G09",
+    "plasmid": "lp28-2",
+    "source_accession": "AE000786.1",
+    "strain": "B31"
+  },
+  "BB_G29_B31_lp28-2_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_G29",
+    "plasmid": "lp28-2",
+    "source_accession": "AE000786.1",
+    "strain": "B31"
+  },
+  "BB_G31_B31_lp28-2_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_G31",
+    "plasmid": "lp28-2",
+    "source_accession": "AE000786.1",
+    "strain": "B31"
+  },
+  "BB_H26_B31_lp28-3_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_H26",
+    "plasmid": "lp28-3",
+    "source_accession": "AE000784.1",
+    "strain": "B31"
+  },
+  "BB_H27_B31_lp28-3_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_H27",
+    "plasmid": "lp28-3",
+    "source_accession": "AE000784.1",
+    "strain": "B31"
+  },
+  "BB_H29_B31_lp28-3_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_H29",
+    "plasmid": "lp28-3",
+    "source_accession": "AE000784.1",
+    "strain": "B31"
+  },
+  "BB_I19_B31_lp28-4_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_I19",
+    "plasmid": "lp28-4",
+    "source_accession": "AE000789.1",
+    "strain": "B31"
+  },
+  "BB_I20_B31_lp28-4_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_I20",
+    "plasmid": "lp28-4",
+    "source_accession": "AE000789.1",
+    "strain": "B31"
+  },
+  "BB_I22_B31_lp28-4_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_I22",
+    "plasmid": "lp28-4",
+    "source_accession": "AE000789.1",
+    "strain": "B31"
+  },
+  "BB_J16_B31_lp38_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_J16",
+    "plasmid": "lp38",
+    "source_accession": "AE000787.1",
+    "strain": "B31"
+  },
+  "BB_J18_B31_lp38_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_J18",
+    "plasmid": "lp38",
+    "source_accession": "AE000787.1",
+    "strain": "B31"
+  },
+  "BB_J19_B31_lp38_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_J19",
+    "plasmid": "lp38",
+    "source_accession": "AE000787.1",
+    "strain": "B31"
+  },
+  "BB_K22_B31_lp36_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_K22",
+    "plasmid": "lp36",
+    "source_accession": "AE000788.1",
+    "strain": "B31"
+  },
+  "BB_K23_B31_lp36_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_K23",
+    "plasmid": "lp36",
+    "source_accession": "AE000788.1",
+    "strain": "B31"
+  },
+  "BB_K24_B31_lp36_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_K24",
+    "plasmid": "lp36",
+    "source_accession": "AE000788.1",
+    "strain": "B31"
+  },
+  "BB_L30_B31_cp32-8_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_L30",
+    "plasmid": "cp32-8",
+    "source_accession": "AE001580.1",
+    "strain": "B31"
+  },
+  "BB_L31_B31_cp32-8_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_L31",
+    "plasmid": "cp32-8",
+    "source_accession": "AE001580.1",
+    "strain": "B31"
+  },
+  "BB_M30_B31_cp32-6_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_M30",
+    "plasmid": "cp32-6",
+    "source_accession": "AE001578.1",
+    "strain": "B31"
+  },
+  "BB_M31_B31_cp32-6_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_M31",
+    "plasmid": "cp32-6",
+    "source_accession": "AE001578.1",
+    "strain": "B31"
+  },
+  "BB_M33_B31_cp32-6_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_M33",
+    "plasmid": "cp32-6",
+    "source_accession": "AE001578.1",
+    "strain": "B31"
+  },
+  "BB_N30_B31_cp32-9_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_N30",
+    "plasmid": "cp32-9",
+    "source_accession": "AE001581.1",
+    "strain": "B31"
+  },
+  "BB_N31_B31_cp32-9_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_N31",
+    "plasmid": "cp32-9",
+    "source_accession": "AE001581.1",
+    "strain": "B31"
+  },
+  "BB_N33_B31_cp32-9_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_N33",
+    "plasmid": "cp32-9",
+    "source_accession": "AE001581.1",
+    "strain": "B31"
+  },
+  "BB_O30_B31_cp32-7_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_O30",
+    "plasmid": "cp32-7",
+    "source_accession": "AE001579.1",
+    "strain": "B31"
+  },
+  "BB_O31_B31_cp32-7_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_O31",
+    "plasmid": "cp32-7",
+    "source_accession": "AE001579.1",
+    "strain": "B31"
+  },
+  "BB_O33_B31_cp32-7_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_O33",
+    "plasmid": "cp32-7",
+    "source_accession": "AE001579.1",
+    "strain": "B31"
+  },
+  "BB_P30_B31_cp32-1_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_P30",
+    "plasmid": "cp32-1",
+    "source_accession": "AE001575.1",
+    "strain": "B31"
+  },
+  "BB_P31_B31_cp32-1_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_P31",
+    "plasmid": "cp32-1",
+    "source_accession": "AE001575.1",
+    "strain": "B31"
+  },
+  "BB_P33_B31_cp32-1_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_P33",
+    "plasmid": "cp32-1",
+    "source_accession": "AE001575.1",
+    "strain": "B31"
+  },
+  "BB_Q07_B31_lp56_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_Q07",
+    "plasmid": "lp56",
+    "source_accession": "AE001584.1",
+    "strain": "B31"
+  },
+  "BB_Q09_B31_lp56_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_Q09",
+    "plasmid": "lp56",
+    "source_accession": "AE001584.1",
+    "strain": "B31"
+  },
+  "BB_Q38_B31_lp56_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_Q38",
+    "plasmid": "lp56",
+    "source_accession": "AE001584.1",
+    "strain": "B31"
+  },
+  "BB_Q39_B31_lp56_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_Q39",
+    "plasmid": "lp56",
+    "source_accession": "AE001584.1",
+    "strain": "B31"
+  },
+  "BB_R31_B31_cp32-4_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_R31",
+    "plasmid": "cp32-4",
+    "source_accession": "AE001577.1",
+    "strain": "B31"
+  },
+  "BB_R32_B31_cp32-4_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_R32",
+    "plasmid": "cp32-4",
+    "source_accession": "AE001577.1",
+    "strain": "B31"
+  },
+  "BB_R34_B31_cp32-4_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_R34",
+    "plasmid": "cp32-4",
+    "source_accession": "AE001577.1",
+    "strain": "B31"
+  },
+  "BB_S33_B31_cp32-3_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_S33",
+    "plasmid": "cp32-3",
+    "source_accession": "AE001576.1",
+    "strain": "B31"
+  },
+  "BB_S34_B31_cp32-3_PF02890_X": {
+    "family": "pf02890",
+    "locus_tag": "BB_S34",
+    "plasmid": "cp32-3",
+    "source_accession": "AE001576.1",
+    "strain": "B31"
+  },
+  "BB_T0008_B31_lp5_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_T0008",
+    "plasmid": "lp5",
+    "source_accession": "AE001583.1",
+    "strain": "B31"
+  },
+  "BB_U04_B31_lp21_PF02414_X": {
+    "family": "pf02414",
+    "locus_tag": "BB_U04",
+    "plasmid": "lp21",
+    "source_accession": "AE001582.2",
+    "strain": "B31"
+  },
+  "BB_U06_B31_lp21_PF49_X": {
+    "family": "pf49",
+    "locus_tag": "BB_U06",
+    "plasmid": "lp21",
+    "source_accession": "AE001582.2",
+    "strain": "B31"
+  }
+}

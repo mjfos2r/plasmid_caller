@@ -1,0 +1,74 @@
+[
+  {
+    "accession": "AE000792.1",
+    "end": 9299,
+    "family": "pf02890",
+    "locus_tag": "BB_B11",
+    "plasmid": "cp26",
+    "start": 8781,
+    "strand": 1
+  },
+  {
+    "accession": "AE000786.1",
+    "end": 5368,
+    "family": "pf02414",
+    "locus_tag": "BB_G06",
+    "plasmid": "lp28-2",
+    "start": 4280,
+    "strand": 1
+  },
+  {
+    "accession": "AE000789.1",
+    "end": 25805,
+    "family": "pf49",
+    "locus_tag": "BB_I40",
+    "plasmid": "lp28-4",
+    "start": 25320,
+    "strand": 1
+  },
+  {
+    "accession": "AE001576.1",
+    "end": 22580,
+    "family": "pf49",
+    "locus_tag": "BB_S36",
+    "plasmid": "cp32-3",
+    "start": 22038,
+    "strand": 1
+  },
+  {
+    "accession": "AE001580.1",
+    "end": 22100,
+    "family": "pf49",
+    "locus_tag": "BB_L34",
+    "plasmid": "cp32-8",
+    "start": 21540,
+    "strand": 1
+  },
+  {
+    "accession": "AE000790.2",
+    "end": 12947,
+    "family": "pf02414",
+    "locus_tag": "BB_A18",
+    "plasmid": "lp54",
+    "start": 11751,
+    "strand": 1
+  },
+  {
+    "accession": "AE001584.1",
+    "end": 25877,
+    "family": "pf49",
+    "locus_tag": "BB_Q41",
+    "plasmid": "lp56",
+    "start": 25317,
+    "strand": 1
+  },
+  {
+    "accession": "AE001584.1",
+    "end": 37533,
+    "family": "pf02414",
+    "locus_tag": "BB_Q55",
+    "plasmid": "lp56",
+    "start": 36933,
+    "strand": -1
+  }
+]
