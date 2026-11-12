@@ -47,7 +47,7 @@ def test_lp54_hits_all_three_families_at_high_identity(b31_contigs):
 
     assert set(by_family) == {"pf02414", "pf02890", "pf49"}
     for family, ev in by_family.items():
-        assert ev.method == "gene_content"
+        assert ev.method == "gene_content_blast"
         assert ev.status == "hit", f"{family}: {ev.metrics}"
         assert type(ev).from_json(ev.to_json()) == ev
 

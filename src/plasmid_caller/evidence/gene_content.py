@@ -10,11 +10,21 @@ the full breakdown). So a query's best-hit identity pattern across these
 three genes is treated as a genuine, independent identity signal here --
 same spirit as PF32/WP, just gene-level rather than whole-replicon.
 
+Two independent ways to find them, kept as distinct EvidenceRecord methods
+rather than merged: gene_content_evidence() (method="gene_content_blast")
+blastx's the raw sequence against the partition_block reference db;
+annotation_gene_content_evidence() (method="gene_content_annotation") reads
+an already-annotated genome's own Feature records directly, no BLAST
+involved. Keeping them separate matters because they're correlated, not
+independent, signals of the same underlying fact -- the development plan
+warns against a resolver treating correlated signals as independent votes.
+
 This module only ever produces EvidenceRecords. It does not touch
 scoring.decide_call() or Classification -- per the development plan's
 guardrail, combining this evidence into an actual verdict is resolver work
 (Phase 5), not something to fold into the legacy call path yet.
 """
+import re
 import tempfile
 from pathlib import Path
 
@@ -28,6 +38,12 @@ DEFAULT_DATABASE = Path(__file__).resolve().parents[1] / "db" / "partition_block
 FAMILIES = ("pf02414", "pf02890", "pf49")
 DEFAULT_MIN_IDENTITY = 40.0
 DEFAULT_MIN_COVERAGE = 50.0
+
+# Pfam domain accession -> family name, the same mapping tools/build_partition_block_db.py
+# uses to build the reference set in the first place (PF01656/PF32 excluded: that family
+# stays in its own db/pf32/, see the partition_block commit for why). Canonical home for
+# this mapping is here; the build script imports it rather than keeping its own copy.
+FAMILY_BY_PFAM = {"PF02414": "pf02414", "PF02890": "pf02890", "PF01672": "pf49"}
 
 
 def _family_from_hit_id(hit_id: str) -> str | None:
@@ -173,7 +189,74 @@ def gene_content_evidence(sequence_record, sequence: str, *, analysis_run_id: st
         records.append(EvidenceRecord(
             id=new_id("ev"), analysis_run_id=analysis_run_id, sequence_id=sequence_record.id,
             assembly_id=sequence_record.assembly_id or "", contig_id=sequence_record.contig_id or "",
-            method="gene_content", status=status, target_reference_id=target_reference_id,
+            method="gene_content_blast", status=status, target_reference_id=target_reference_id,
+            metrics=metrics,
+        ))
+    return records
+
+
+def _pfam_ids_in(text: str) -> list[str]:
+    return re.findall(r"PF\d{5}", text or "")
+
+
+def annotation_gene_content_evidence(sequence_record, features, *,
+                                      analysis_run_id: str) -> list[EvidenceRecord]:
+    """One EvidenceRecord per partition_block family, read directly from an
+    already-annotated genome's own Feature records -- no BLAST involved.
+
+    This is a deliberately separate method ("gene_content_annotation") from
+    the BLAST-based gene_content_blast, not a fallback or a merge: per the
+    development plan's warning against treating correlated sequence-based
+    signals as independent votes, keeping them distinctly labeled lets a
+    future resolver weigh them appropriately instead of double-counting
+    agreement between two views of the same evidence.
+
+    Only finds a family here if the annotation itself identifies it via a
+    Pfam domain match in a feature's product/note text (the same signal
+    tools/build_partition_block_db.py used to build the reference set) --
+    an annotation using different conventions (no Pfam hits recorded, a
+    different gene-naming scheme entirely) will legitimately show everything
+    as "untested", not "no_hit": the absence of a Pfam-tagged annotation is
+    not the same as evidence the gene itself is absent.
+    """
+    by_family = {}
+    any_pfam_seen = False
+    for feature in features:
+        if feature.feature_type not in ("CDS", "gene"):
+            continue
+        text = " ".join(str(v) for v in feature.attributes.values())
+        for pfam_id in _pfam_ids_in(text):
+            any_pfam_seen = True
+            family = FAMILY_BY_PFAM.get(pfam_id)
+            if not family or family in by_family:
+                continue
+            by_family[family] = feature
+
+    records = []
+    for family in FAMILIES:
+        feature = by_family.get(family)
+        if feature is None:
+            status = "no_hit" if any_pfam_seen else "untested"
+            metrics = {"family": family}
+            if not any_pfam_seen:
+                metrics["reason"] = "annotation has no Pfam-tagged features to check against"
+        else:
+            is_pseudo = feature.attributes.get("pseudo") is True
+            status = "below_threshold" if is_pseudo else "hit"
+            metrics = {
+                "family": family,
+                "feature_type": feature.feature_type,
+                "locus_tag": feature.attributes.get("locus_tag"),
+                "pseudo": is_pseudo,
+                "start": feature.start,
+                "end": feature.end,
+                "strand": feature.strand,
+            }
+        records.append(EvidenceRecord(
+            id=new_id("ev"), analysis_run_id=analysis_run_id, sequence_id=sequence_record.id,
+            assembly_id=sequence_record.assembly_id or "", contig_id=sequence_record.contig_id or "",
+            method="gene_content_annotation", status=status,
+            target_reference_id=(feature.id if feature is not None else None),
             metrics=metrics,
         ))
     return records

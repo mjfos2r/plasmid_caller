@@ -42,6 +42,8 @@ from pathlib import Path
 
 from Bio import SeqIO
 
+from plasmid_caller.evidence.gene_content import FAMILY_BY_PFAM
+
 OUT_DIR = Path(__file__).resolve().parents[1] / "src" / "plasmid_caller" / "db" / "partition_block"
 
 ACCESSIONS = {
@@ -55,9 +57,10 @@ ACCESSIONS = {
     "lp56": "AE001584.1",
 }
 
-# Pfam domain accession -> this reference set's family name. PF01656 (PF32)
-# is deliberately excluded: that family stays in its own existing db/pf32/.
-FAMILY_BY_PFAM = {"PF02414": "pf02414", "PF02890": "pf02890", "PF01672": "pf49"}
+# FAMILY_BY_PFAM (Pfam domain accession -> family name) lives in
+# plasmid_caller.evidence.gene_content now -- that module's annotation-based
+# gene-content evidence generator needs the exact same mapping this script
+# used to build the reference set, so it's the canonical home, not here.
 
 
 def fetch_gbff(path: Path) -> None:
