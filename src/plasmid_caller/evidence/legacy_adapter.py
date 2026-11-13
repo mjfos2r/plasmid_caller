@@ -23,6 +23,15 @@ METHOD_METRIC_FIELDS = {
            "ref_covered_length", "query_intervals", "strain", "genospecies"),
 }
 
+# plasmid_name_{method} is the pipeline's own already-resolved family/subfamily
+# label (e.g. "lp28-1") for this method's best hit -- kept in metrics so a
+# resolver can read a method's call straight off its EvidenceRecord, without
+# re-deriving it from target_reference_id against a separately-versioned
+# reference pool (which plan guardrail #7 -- recomputation should stay
+# selective -- argues against: the resolver should "reinterpret stored
+# evidence", not repeat a lookup that could have since changed).
+NAME_FIELD = "plasmid_name"
+
 
 def _native(value):
     """NaN/pandas.NA -> None; a numpy scalar -> its native Python type; else unchanged."""
@@ -53,10 +62,13 @@ def _evidence_for_method(row, method, *, analysis_run_id, sequence_id, assembly_
         valid = _valid_pf32(row) if method == "pf32" else _valid_wp(row)
         status = "hit" if valid else "below_threshold"
 
-    metrics = {}
+    metrics = {NAME_FIELD: _native(name)}
     for field in METHOD_METRIC_FIELDS[method]:
         raw = row.get(f"{field}_{method}")
         metrics[field] = _native_intervals(raw) if field == "query_intervals" else _native(raw)
+    if method == "pf32":
+        metrics["multiple_loci"] = bool(row.get("multiple_loci_pf32", False))
+        metrics["concat_call"] = _native(row.get("concat_call_pf32"))
 
     target_reference_id = _native(row.get(f"plasmid_id_{method}"))
 
