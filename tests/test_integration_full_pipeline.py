@@ -152,13 +152,15 @@ def test_full_pipeline_coheres_across_every_evidence_source(
     assert lp54["classification"].major_family == "lp54"
     terminal_by_end = {e.metrics["end"]: e for e in lp54["evidence_by_method"]["terminal"]}
     assert terminal_by_end["5p"].metrics["grade"] == "resolved"
-    # The 3' end genuinely does NOT resolve cleanly in this specific assembly:
-    # the best nearby box3 candidate is 2 mismatches (exceeds the 1-mismatch
-    # tolerance), not a detector bug -- this exact genome's documented telomere
-    # mosaicism (Tourand et al. 2009's own discussion) means this assembly's
-    # lp54 right end has genuinely diverged from the B31 stock Tourand
-    # resequenced. "internal" is the honest, correct grade here.
-    assert terminal_by_end["3p"].metrics["grade"] == "internal"
+    # The 3' end has no box3 match at all (not even elsewhere in the search
+    # window) -- "absent" is the honest grade. (An earlier version of this
+    # assertion expected "internal" here, attributed to real telomere
+    # mosaicism; that was actually a false positive from the "elsewhere"
+    # fallback search allowing a 1-mismatch match across the whole ~1000bp
+    # window -- see terminal.py's BOX3_ELSEWHERE_MAX_MISMATCHES and the
+    # Phase 3 reference-pool survey that surfaced it. Fixed to require an
+    # exact match there, which flips this specific case to "absent".)
+    assert terminal_by_end["3p"].metrics["grade"] == "absent"
     gc_blast_by_family = {e.metrics["family"]: e for e in lp54["evidence_by_method"]["gene_content_blast"]}
     # lp54's own pf02414 copy (BB_A18) is a known pseudogene, so BLAST finds a
     # legitimate lower-identity cross-plasmid hit instead of a self-match.
@@ -171,9 +173,9 @@ def test_full_pipeline_coheres_across_every_evidence_source(
     # independent of the pf02414 pseudogene above -- a dead gene hasn't moved.
     assert lp54["evidence_by_method"]["synteny_partition_block_blast"][0].metrics["grade"] == "collinear"
     assert lp54["evidence_by_method"]["synteny_partition_block_annotation"][0].metrics["grade"] == "collinear"
-    # lp54's 3' end is "internal" (see terminal.py's own real-assembly caveat), so with
-    # no topology_claim set here, completeness can't tell that apart from a circular
-    # replicon that was never going to have termini -- "untested" is the honest call.
+    # lp54's 3' end is "absent" (not both resolved), so with no topology_claim set
+    # here, completeness can't tell that apart from a circular replicon that was
+    # never going to have termini -- "untested" is the honest call.
     lp54_completeness = lp54["evidence_by_method"]["completeness"][0]
     assert lp54_completeness.status == "untested"
     assert lp54_completeness.metrics["grade"] == "untested"

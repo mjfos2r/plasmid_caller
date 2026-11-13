@@ -90,6 +90,34 @@ def test_no_box3_anywhere_grades_absent():
     assert details == {"window_length": 500}
 
 
+def test_a_1_mismatch_elsewhere_hit_grades_absent_not_internal():
+    """The "elsewhere" fallback must require an EXACT match, not reuse
+    box3's 1-mismatch tolerance: simulated against 2000 random 1000bp
+    sequences, allowing 1 mismatch anywhere in the window graded 31.6% of
+    them "internal" by pure chance (see BOX3_ELSEWHERE_MAX_MISMATCHES's own
+    comment) -- a false-positive rate the Phase 3 reference-pool survey
+    actually hit in practice. A 1-mismatch-only variant of box3, with no
+    exact match anywhere, must NOT be graded "internal"."""
+    interior_before = "".join(random.Random(8).choices("ACGT", k=50))
+    interior_after = "".join(random.Random(9).choices("ACGT", k=50))
+    one_mismatch_box3 = "TTAGTATC"  # last base changed: TTAGTATA -> TTAGTATC
+    misplaced = interior_before + one_mismatch_box3 + interior_after
+    grade, details = grade_terminus(misplaced, "5p")
+    assert grade == "absent"
+
+
+def test_an_exact_elsewhere_hit_still_grades_internal():
+    """The exact-match tightening must not break real detection of a
+    correctly-placed-but-mis-sited box3 (the actual signal this grade
+    exists for)."""
+    interior_before = "".join(random.Random(8).choices("ACGT", k=50))
+    interior_after = "".join(random.Random(9).choices("ACGT", k=50))
+    misplaced = interior_before + "TTAGTATA" + interior_after
+    grade, details = grade_terminus(misplaced, "5p")
+    assert grade == "internal"
+    assert details["box3_mismatches"] == 0
+
+
 def test_sequence_too_short_to_test_grades_truncated_not_absent():
     grade, details = grade_terminus("ACGTACGTACGTACGT", "5p")  # 16 bp, needs 21
     assert grade == "truncated"

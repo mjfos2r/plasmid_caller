@@ -40,6 +40,21 @@ BOX3 = "TTAGTATA"
 BOX3_START_1INDEXED = 14  # position of box3's first base, counting the terminal nucleotide as 1
 BOX3_MAX_MISMATCHES = 1  # observed in 3 of 19 real B31 telomeres (Tourand et al. 2009)
 
+# The "elsewhere" fallback search (below) deliberately does NOT reuse
+# BOX3_MAX_MISMATCHES: that 1-mismatch tolerance is only trustworthy over the
+# narrow ~11-position "at_position" neighborhood (BOX3_POSITION_TOLERANCE)
+# it was justified against. Applying it to every position across the whole
+# ~1000bp search window turns an 8bp motif into one with enough slack to
+# appear by pure chance: simulated against 2000 random 1000bp sequences with
+# zero biology in them, that combination graded 31.6% of them "internal" and
+# even 0.2% "resolved" -- a huge false-positive rate that was silently
+# inflating every "partial"/"incomplete" call built on top of this module
+# (surfaced by the Phase 3 reference-pool survey, see
+# references/completeness_survey.py). Requiring an exact match for
+# "elsewhere" specifically drops that same simulation's false-positive rate
+# to 1.4%, while leaving the paper-justified at-position tolerance untouched.
+BOX3_ELSEWHERE_MAX_MISMATCHES = 0
+
 # Tourand et al.'s own isolated, purpose-sequenced telomere reads land box3 at
 # EXACTLY position 14 every time (0 variance across all 19) -- but a real
 # whole-genome assembly can call the literal terminal base a couple of bp
@@ -119,7 +134,7 @@ def _find_box3(window: str) -> tuple[str | None, int | None, int | None]:
             continue
         candidate = window[i:i + len(BOX3)].upper()
         mm = _mismatches(candidate, BOX3)
-        if mm <= BOX3_MAX_MISMATCHES and (best_elsewhere is None or mm < best_elsewhere[2]):
+        if mm <= BOX3_ELSEWHERE_MAX_MISMATCHES and (best_elsewhere is None or mm < best_elsewhere[2]):
             best_elsewhere = ("elsewhere", i, mm)
     return best_elsewhere or (None, None, None)
 
