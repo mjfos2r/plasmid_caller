@@ -52,6 +52,22 @@ def held_out_accessions(benchmark_strains: dict, *, wp_parsing_dict=None, refere
 
     wp_ids = {acc for acc, info in wp_parsing_dict.items()
               if (info["genospecies"], info["strain"]) in strain_pairs}
-    pf32_ids = {ref_id for (database, ref_id), row in reference_taxa.items()
-                if database == "pf32" and (row["genospecies"], row["strain"]) in strain_pairs}
+
+    # PF32's own `strain` column is essentially always empty -- checked
+    # directly against the live pool: true for every single reference, not
+    # just a few. Matching strain there, as the WP side does above, matches
+    # nothing, ever; this was a real, latent gap in this function that
+    # happened not to matter in Phase 6 round 1 only because none of that
+    # round's 22 benchmark strains had any PF32 entry at all yet (adding
+    # lp32-5/lp32-10 PF32 sequences for 4 of them -- see
+    # notes/pf32_lp32_additions.md -- made it matter). The real strain lives
+    # embedded in the reference_id itself, in the modern
+    # "{strain}_{family}_ParA_{suffix}" convention (tools/format_plasmid_
+    # headers.py's own pf32_header()) -- match on that id prefix instead.
+    pf32_ids = {
+        ref_id for (database, ref_id), row in reference_taxa.items()
+        if database == "pf32"
+        and (strain := benchmark_strains.get(row["genospecies"])) is not None
+        and (row["strain"] == strain or ref_id.startswith(f"{strain}_"))
+    }
     return wp_ids, pf32_ids

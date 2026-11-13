@@ -4,7 +4,7 @@ runner.main(), deliberately excluded from the regular test suite -- see its
 own module docstring).
 """
 from plasmid_caller.benchmark.benchmark_set import held_out_accessions, select_benchmark_strains
-from plasmid_caller.references.inventory import load_reference_taxa, load_wp_parsing_dict
+from plasmid_caller.references.inventory import load_wp_parsing_dict
 
 
 def test_select_benchmark_strains_covers_every_genospecies_in_the_pool():
@@ -28,21 +28,42 @@ def test_selected_strain_is_the_most_represented_one_in_its_genospecies():
             assert chosen_count >= other_count
 
 
-def test_held_out_accessions_cover_exactly_the_chosen_strains():
+def test_held_out_accessions_cover_exactly_the_chosen_strains_wp_side():
     parsing_dict = load_wp_parsing_dict()
-    reference_taxa = load_reference_taxa()
     strains = select_benchmark_strains(parsing_dict)
 
-    wp_ids, pf32_ids = held_out_accessions(strains, wp_parsing_dict=parsing_dict, reference_taxa=reference_taxa)
+    wp_ids, _pf32_ids = held_out_accessions(strains, wp_parsing_dict=parsing_dict)
 
     expected_wp = {acc for acc, info in parsing_dict.items()
                    if (info["genospecies"], info["strain"]) in set(strains.items())}
-    expected_pf32 = {ref_id for (database, ref_id), row in reference_taxa.items()
-                      if database == "pf32" and (row["genospecies"], row["strain"]) in set(strains.items())}
-
     assert wp_ids == expected_wp
-    assert pf32_ids == expected_pf32
     assert len(wp_ids) >= len(strains)  # every chosen strain contributes at least one WP reference
+
+
+def test_held_out_accessions_matches_pf32_by_id_prefix_not_the_empty_strain_column():
+    """PF32's own `strain` column is empty for every reference in the live
+    pool (checked directly) -- matching on it, as an earlier version of
+    held_out_accessions did, excludes nothing, ever. A real, previously
+    latent gap: it happened not to matter for Phase 6 round 1 because none
+    of its 22 benchmark strains had any PF32 entry yet. Adding
+    lp32-5/lp32-10 PF32 sequences for 4 of them (see
+    notes/pf32_lp32_additions.md) made it matter -- this is the concrete
+    regression check for the fix."""
+    parsing_dict = load_wp_parsing_dict()
+    strains = select_benchmark_strains(parsing_dict)
+    assert strains["afzelii"] == "PKo"
+    assert strains["californiensis"] == "CA443"
+    assert strains["garinii"] == "PBes"
+    assert strains["japonica"] == "HO14"
+
+    _wp_ids, pf32_ids = held_out_accessions(strains)
+
+    assert "PKo_lp32-10_ParA_AEL70559.1" in pf32_ids
+    assert "CA443_lp32-5_ParA_XPC91284.1" in pf32_ids
+    assert "PBes_lp32-10_ParA_WZL54786.1" in pf32_ids
+    assert "HO14_lp32-5_ParA_XPC97994.1" in pf32_ids
+    # PKo's own other (pre-existing) PF32 entries must be held out too, not just the new one
+    assert "PKo_cp32-5_ParA_AEL70284.1" in pf32_ids
 
 
 def test_held_out_accessions_empty_for_no_strains():
