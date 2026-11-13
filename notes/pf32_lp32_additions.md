@@ -35,12 +35,27 @@ shorter BpaB/ParB-family partner).
 | CP179488.1 | HO14 | lp32-5 | Added (XPC97994.1, 251 aa) |
 | CP119349.1 | PBes | lp32-10 | Added (WZL54786.1, 251 aa) |
 | CP002948.1 | PKo | lp32-10 | Added (AEL70559.1, 251 aa) |
-| CP059019.1 | NT24 | lp32-10 | **Not added** -- GenBank record has zero CDS annotations at all (an unannotated deposit, not just missing this one gene) |
-| JACFAP010000017.1 | Prm7564-11 | lp32-10 | **Not added**, same reason -- also the strain already known (Phase 3) to be a draft/fragmentary WGS assembly |
+| CP059019.1 | NT24 | lp32-10 | Added via blastx self-discovery (see below), not CDS extraction |
+| JACFAP010000017.1 | Prm7564-11 | lp32-10 | Added via blastx self-discovery (see below), not CDS extraction |
 
 **4 sequences added** to the live PF32 BLAST database (146 -> 150 references),
 rebuilt with `-parse_seqids` (matching `new_db/rebuild_database.sh`'s own
 flags). Matching rows appended to `src/plasmid_caller/db/reference_taxa.tsv`.
+
+### NT24 and Prm7564-11: no annotation to extract, so blastx self-discovery instead
+
+Both accessions' GenBank deposits have **zero CDS annotations at all** --
+nothing to keyword-match against. Since the other 4 additions had just gone
+into the pf32 pool, blastx-ing each of these two nucleotide sequences against
+the now-150-entry pool found an immediate, strong, unambiguous hit (98.4-98.8%
+identity, exact 251-codon alignment, consistent frame across every top hit).
+Extracted and translated the nucleotide region at the HSP's own query
+coordinates and reading frame directly (not reusing the alignment's own
+boundaries blindly): both translate cleanly to exactly 251 aa, start with M,
+zero internal stop codons -- the same sanity checks a real annotation would
+have to pass. Added as `NT24_lp32-10_ParA_CP059019.1` and
+`Prm7564-11_lp32-10_ParA_JACFAP010000017.1` (146 -> 150 -> **152** references
+in total for this note's two rounds of additions).
 
 ## Verification
 
@@ -53,10 +68,16 @@ that same contig (a `cp32-5`-like hit), flagged as a multiple-loci/fusion case
 by the pipeline -- not investigated further here; a real, separate question
 about that contig's own structure, not about whether this addition worked.
 
+Confirmed `NT24` and `Prm7564-11` the same way: both now resolve to `lp32-10`
+via PF32 cleanly against the real CLI, self-consistency only (same scarcity
+caveat as above -- `lp32-10` now has PF32 coverage from all 4 of its known
+strains, so there's no independent one left to validate against).
+
 ## What's still open
 
-`NT24` (bavariensis) and `Prm7564-11` (bavariensis) remain without PF32
-coverage for their own `lp32-10` copy -- closing that gap would need a
-different approach (ORF-calling or a direct blastx self-discovery against the
-nucleotide sequence, since there's no existing annotation to extract from),
-out of scope for this pass.
+Nothing for `lp32-5`/`lp32-10` specifically -- all 6 known WP strains for
+these two families now have PF32 coverage. The benchmark's own PF32-side
+held-out exclusion had a separate, more general latent bug (matched on an
+always-empty `strain` column, so it excluded nothing for ANY strain, not
+just these) -- fixed separately, see the commit introducing
+`held_out_accessions`'s id-prefix matching.
