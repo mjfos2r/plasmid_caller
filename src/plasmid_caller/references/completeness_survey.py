@@ -61,13 +61,36 @@ def wp_reference_sequences(database=DEFAULT_WP_DATABASE, blast_manager=None) -> 
 
 
 def _completeness_level(end_grades: dict) -> str:
+    """"internal" (the telomere motif IS there, just mis-sited -- a real
+    rearrangement/fusion signal) is treated as a confirmed defect ("partial")
+    regardless of the other end. "absent" is NOT: one end cleanly resolved
+    plus the other genuinely absent is NOT given the same "partial" grade as
+    two broken ends -- an earlier version of this function lumped them
+    together, and that conflation was confirmed, empirically, to be the
+    single dominant cause of the reduced WP reference set's real-genome
+    classification errors (see representation.py's own docstring and the
+    commit introducing this fix): a held-out test against 3 genuinely novel
+    genospecies found that the TRUE best-matching strain for every single
+    newly-introduced misclassification was excluded for exactly this
+    pattern -- a real, well-assembled reference (the B31 lp28-1/lp56 case
+    found earlier turned out not to be a one-off). One exact, 0-mismatch
+    box3 match is already strong positive evidence the molecule is a
+    genuine resolved linear replicon; the other end's "absent" is at least
+    as plausible as a telomere variant beyond BOX3_MAX_MISMATCHES's 1-
+    mismatch tolerance (itself fit to only 19 literature telomeres) as it
+    is a real truncation, so it's graded the same as "untested", not as a
+    confirmed problem.
+    """
     grades = (end_grades.get("5p"), end_grades.get("3p"))
-    if grades == ("resolved", "resolved"):
+    resolved_count = sum(1 for g in grades if g == "resolved")
+    if resolved_count == 2:
         return "supported_complete"
-    if any(g in ("internal", "absent") for g in grades):
+    if "internal" in grades:
         return "partial"
-    if "resolved" in grades:
+    if resolved_count == 1:
         return "likely_complete"
+    if "absent" in grades:
+        return "partial"
     return "unresolved"
 
 
