@@ -3,6 +3,7 @@ against the real, currently-installed WP reference pool plus Part B/C's
 real completeness and tiering -- not synthetic fixtures, except for one
 targeted tie-break check.
 """
+import collections
 import dataclasses
 
 import pytest
@@ -47,22 +48,26 @@ def test_every_tiered_reference_is_accounted_for_exactly_once(tiered, manifest_a
     assert all_ids == {r.id for r in tiered}
 
 
-def test_lp54_selects_one_tier_a_representative_per_genospecies(manifest_and_ambiguous):
+def test_lp54_selects_up_to_n_tier_a_representatives_per_genospecies(manifest_and_ambiguous):
+    """max_per_genospecies defaults to 8 (see the module docstring's N sweep
+    against a real genome): burgdorferi, the dominant genospecies, should
+    hit that cap; rarer genospecies with fewer real candidates won't."""
     manifest, _ = manifest_and_ambiguous
     lp54 = manifest["lp54"]
-    genospecies = [r.genospecies for r in lp54["selected"]]
+    by_genospecies = collections.Counter(r.genospecies for r in lp54["selected"])
 
     assert all(r.quality_tier == "A" for r in lp54["selected"])
-    assert len(genospecies) == len(set(genospecies))  # no genospecies duplicated
-    assert len(lp54["selected"]) > 10  # real diversity, not collapsed to one
+    assert all(count <= 8 for count in by_genospecies.values())
+    assert by_genospecies["burgdorferi"] == 8  # real strain diversity hits the cap
+    assert len(lp54["selected"]) > 20  # real diversity, well beyond one-per-genospecies
 
 
-def test_lp54_excludes_lower_tier_candidates_with_a_reason(manifest_and_ambiguous):
+def test_lp54_excludes_lower_tier_and_over_cap_candidates_with_a_reason(manifest_and_ambiguous):
     manifest, _ = manifest_and_ambiguous
     lp54 = manifest["lp54"]
     assert lp54["excluded"]
     for ref, reason in lp54["excluded"]:
-        assert ref.quality_tier != "A" or "which is longer" in reason
+        assert ref.quality_tier != "A" or "already have" in reason
 
 
 def test_circular_family_still_selects_from_its_own_best_available_tier(manifest_and_ambiguous):
@@ -74,8 +79,8 @@ def test_circular_family_still_selects_from_its_own_best_available_tier(manifest
     cp26 = manifest["cp26"]
     assert cp26["selected"]
     assert all(r.quality_tier == "C" for r in cp26["selected"])
-    genospecies = [r.genospecies for r in cp26["selected"]]
-    assert len(genospecies) == len(set(genospecies))
+    by_genospecies = collections.Counter(r.genospecies for r in cp26["selected"])
+    assert all(count <= 8 for count in by_genospecies.values())
 
 
 def test_compound_ambiguous_labels_are_excluded_from_every_family(manifest_and_ambiguous):
@@ -89,18 +94,19 @@ def test_compound_ambiguous_labels_are_excluded_from_every_family(manifest_and_a
     assert ambiguous_ids.isdisjoint(all_family_ids)
 
 
-def test_tie_break_within_same_tier_and_genospecies_prefers_longer(tiered):
-    """A synthetic, controlled case: two references that would otherwise tie
-    (same family, same genospecies, same tier) -- the longer one must win,
-    and the shorter one's exclusion reason must say so explicitly."""
+def test_cap_keeps_the_longest_n_and_excludes_the_rest(tiered):
+    """A synthetic, controlled case: more same-(family, genospecies, tier)
+    candidates than max_per_genospecies allows -- only the longest N are
+    kept, longest first, and the rest are excluded with a reason naming the
+    cap."""
     base = next(r for r in tiered if r.name == "lp54" and r.quality_tier == "A")
-    longer = dataclasses.replace(base, id="SYNTH_LONG.1", length=(base.length or 0) + 10000)
-    shorter = dataclasses.replace(base, id="SYNTH_SHORT.1", length=100)
+    candidates = [dataclasses.replace(base, id=f"SYNTH_{i}.1", length=1000 * (10 - i)) for i in range(10)]
 
-    manifest, _ = build_family_manifest([longer, shorter])
+    manifest, _ = build_family_manifest(candidates, max_per_genospecies=3)
     lp54 = manifest["lp54"]
 
-    assert [r.id for r in lp54["selected"]] == ["SYNTH_LONG.1"]
-    [(excluded_ref, reason)] = lp54["excluded"]
-    assert excluded_ref.id == "SYNTH_SHORT.1"
-    assert "SYNTH_LONG.1" in reason and "which is longer" in reason
+    assert [r.id for r in lp54["selected"]] == ["SYNTH_0.1", "SYNTH_1.1", "SYNTH_2.1"]
+    excluded_ids = {ref.id for ref, _reason in lp54["excluded"]}
+    assert excluded_ids == {f"SYNTH_{i}.1" for i in range(3, 10)}
+    for _ref, reason in lp54["excluded"]:
+        assert "already have 3 representative" in reason
