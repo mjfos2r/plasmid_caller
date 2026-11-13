@@ -22,19 +22,62 @@ Run it yourself with `uv run python -m plasmid_caller.benchmark.runner`.
 
 ## Results
 
+Final numbers, after the two resolver bugs below (compound dash-joined
+labels, same-family multi-locus false fusion) were found and fixed:
+
 | Metric | Value |
 |---|---|
 | Legacy exact-string-match rate | 89.5% |
-| Major-family accuracy (new resolver) | 96.7% |
-| Subfamily accuracy (new resolver) | 91.2% |
-| Coverage (not unclassified) | 75.2% |
+| Major-family accuracy (new resolver) | 98.0% |
+| Subfamily accuracy (new resolver) | 93.7% |
+| Coverage (not unclassified) | 74.9% |
 | Unclassified rate | 0.0% |
-| Ambiguous rate | 24.8% |
-| Confident-but-wrong rate | 1.8% |
-| Structural-variant flags | 18 fusion |
+| Ambiguous rate | 25.1% |
+| Confident-but-wrong rate | 0.9% |
+| Structural-variant flags | 13 fusion |
 
 Per-genospecies major-family accuracy ranged from 83.3% (californiensis) to
-100% (16 of 22 genospecies) — no genospecies failed catastrophically.
+100% (17 of 22 genospecies) — no genospecies failed catastrophically.
+
+## Two more real bugs, found by digging into the lowest-scoring genospecies
+
+Rather than stop at the headline numbers, the 6 genospecies that scored
+below 100% (californiensis, tanukii, japonica, bavariensis, garinii,
+afzelii) were investigated directly. That surfaced two further resolver
+bugs (see commit 8e674e7 for the full fix):
+
+1. **Compound/ambiguous labels aren't only "+"-joined.** The live pool also
+   writes the same ambiguity with dashes (`cp32-5-1`, `cp32-9-4`,
+   `cp32-3-lp25`, `lp28-4-cp32-1`, `lp36-28-4` — 8 names, 45 references
+   total), which every piece of code that only checked for "+" silently
+   treated as ordinary clean subfamily labels. Added
+   `references.inventory.is_compound_label()` and wired it through Part A's
+   ambiguous flag, Part C's tiering/peer-length grouping, Part D's family
+   grouping, and the resolver's `parse_family_name` — checked against the
+   real pool first: zero clean single-subfamily names have 2+ dashes, so
+   this doesn't misfire.
+2. **A multi-locus PF32 hit naming the SAME family isn't a fusion.**
+   `scoring.py`'s own `_concat_pf32` appends a `"*"` marker (not a `":::"`
+   join) when every locus named the same family — the resolver was
+   treating that identically to a real cross-family fusion and returning
+   the literal string `"lp25*"` as `major_family`. Added
+   `_effective_pf32_call()` to tell the two cases apart.
+
+After both fixes, major-family accuracy rose from 96.7% to 98.0% and
+subfamily accuracy from 91.2% to 93.7% (table above already reflects this).
+
+### What's left: a real, understood PF32 reference-coverage gap
+
+The 6 remaining major-family misses (1.9% of 315) all trace to one cause:
+`lp32-5`/`lp32-10` are rare families (2 WP references total for `lp32-10`)
+and essentially absent from the much smaller 146-entry PF32 pool, so PF32's
+blastx falls back to a spurious cross-family `cp32-*` hit — sometimes
+confident enough on its own, sometimes even triggering a false
+multiple-loci/fusion call. This is a genuine PF32 reference-coverage gap,
+not a code bug, and a natural candidate for the same kind of targeted
+addition `notes/pf32_afzelii_additions.md` already did for afzelii:
+fetch and add real `lp32-5`/`lp32-10` PF32 sequences for the strains that
+carry them.
 
 ## What the ambiguous rate actually is
 
@@ -89,6 +132,10 @@ benchmark database, matching the real build script.
   comparison without first establishing what dataset that score used.
 - Only 1 strain per genospecies was tested (22 total), not the full
   diversity within each genospecies. A deeper benchmark round could sample
-  multiple strains per genospecies, particularly for the ones that scored
-  lowest here (californiensis, tanukii, japonica, bavariensis, garinii,
-  afzelii) to see if the gap is strain-specific or systematic.
+  multiple strains per genospecies to see whether the remaining gap
+  (californiensis, garinii, japonica, afzelii, bavariensis -- all traced to
+  the lp32 PF32 coverage gap above) shows up elsewhere too, or is isolated
+  to lp32-carrying strains specifically.
+- Adding real `lp32-5`/`lp32-10` PF32 sequences to the reference pool (see
+  above) and re-running this exact benchmark would directly test whether
+  that closes the remaining gap -- a natural, concrete next step.
