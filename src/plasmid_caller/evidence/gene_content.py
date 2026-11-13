@@ -87,11 +87,17 @@ def _hsp_metrics(alignment) -> dict:
     identity = (100.0 * total_identities / total_alignment_length) if total_alignment_length else 0.0
     subject_covered = sum(iv.length() for iv in subject_intervals)
     reference_length = alignment.length or 1
+    # blastx frame sign gives the query strand this hit reads on; all HSPs of one
+    # alignment share it in practice (even the lp28-1 duplicated-locus pathology in
+    # synteny.py's own commit notes showed consistent sign across its merged HSPs),
+    # so the first HSP's sign is representative without averaging/voting.
+    query_strand = "+" if alignment.hsps[0].frame[0] > 0 else "-"
     return {
         "percent_identity": identity,
         "coverage_percent": 100.0 * subject_covered / reference_length,
         "query_covered_length": sum(iv.length() for iv in query_intervals),
         "query_intervals": [[iv.begin, iv.end] for iv in query_intervals],
+        "query_strand": query_strand,
     }
 
 
@@ -199,25 +205,16 @@ def _pfam_ids_in(text: str) -> list[str]:
     return re.findall(r"PF\d{5}", text or "")
 
 
-def annotation_gene_content_evidence(sequence_record, features, *,
-                                      analysis_run_id: str) -> list[EvidenceRecord]:
-    """One EvidenceRecord per partition_block family, read directly from an
-    already-annotated genome's own Feature records -- no BLAST involved.
+def locate_families_in_features(features) -> tuple[dict, bool]:
+    """Find each partition_block family's feature in an already-annotated
+    genome's own Feature records, by Pfam domain match in product/note text
+    (the same signal tools/build_partition_block_db.py used to build the
+    reference set) -- no BLAST involved.
 
-    This is a deliberately separate method ("gene_content_annotation") from
-    the BLAST-based gene_content_blast, not a fallback or a merge: per the
-    development plan's warning against treating correlated sequence-based
-    signals as independent votes, keeping them distinctly labeled lets a
-    future resolver weigh them appropriately instead of double-counting
-    agreement between two views of the same evidence.
-
-    Only finds a family here if the annotation itself identifies it via a
-    Pfam domain match in a feature's product/note text (the same signal
-    tools/build_partition_block_db.py used to build the reference set) --
-    an annotation using different conventions (no Pfam hits recorded, a
-    different gene-naming scheme entirely) will legitimately show everything
-    as "untested", not "no_hit": the absence of a Pfam-tagged annotation is
-    not the same as evidence the gene itself is absent.
+    Returns (by_family: {family: Feature}, any_pfam_seen). Pulled out of
+    annotation_gene_content_evidence so synteny.py's annotation-based synteny
+    check can locate the same three genes the same way, rather than
+    re-deriving family identity from the annotation text a second time.
     """
     by_family = {}
     any_pfam_seen = False
@@ -231,6 +228,27 @@ def annotation_gene_content_evidence(sequence_record, features, *,
             if not family or family in by_family:
                 continue
             by_family[family] = feature
+    return by_family, any_pfam_seen
+
+
+def annotation_gene_content_evidence(sequence_record, features, *,
+                                      analysis_run_id: str) -> list[EvidenceRecord]:
+    """One EvidenceRecord per partition_block family, read directly from an
+    already-annotated genome's own Feature records -- no BLAST involved.
+
+    This is a deliberately separate method ("gene_content_annotation") from
+    the BLAST-based gene_content_blast, not a fallback or a merge: per the
+    development plan's warning against treating correlated sequence-based
+    signals as independent votes, keeping them distinctly labeled lets a
+    future resolver weigh them appropriately instead of double-counting
+    agreement between two views of the same evidence.
+
+    An annotation using different conventions (no Pfam hits recorded, a
+    different gene-naming scheme entirely) will legitimately show everything
+    as "untested", not "no_hit": the absence of a Pfam-tagged annotation is
+    not the same as evidence the gene itself is absent.
+    """
+    by_family, any_pfam_seen = locate_families_in_features(features)
 
     records = []
     for family in FAMILIES:
