@@ -48,17 +48,26 @@ def test_every_tiered_reference_is_accounted_for_exactly_once(tiered, manifest_a
     assert all_ids == {r.id for r in tiered}
 
 
-def test_lp54_selects_up_to_n_tier_a_representatives_per_genospecies(manifest_and_ambiguous):
+def test_lp54_selects_up_to_n_representatives_per_genospecies(manifest_and_ambiguous):
     """max_per_genospecies defaults to 8 (see the module docstring's N sweep
     against a real genome): burgdorferi, the dominant genospecies, should
-    hit that cap; rarer genospecies with fewer real candidates won't."""
+    hit that cap; rarer genospecies with fewer real candidates won't.
+
+    Tier is picked PER GENOSPECIES, not family-wide: most lp54 genospecies
+    reach Tier A, but garinii/japonica top out at Tier B -- they must still
+    be represented from their own best tier, not excluded just because
+    burgdorferi reaches A (that family-wide bug was confirmed, via a real
+    held-out cross-genospecies test, to be the dominant cause of the
+    reduced set's classification errors -- see representation.py)."""
     manifest, _ = manifest_and_ambiguous
     lp54 = manifest["lp54"]
     by_genospecies = collections.Counter(r.genospecies for r in lp54["selected"])
+    tiers_by_genospecies = {r.genospecies: r.quality_tier for r in lp54["selected"]}
 
-    assert all(r.quality_tier == "A" for r in lp54["selected"])
     assert all(count <= 8 for count in by_genospecies.values())
     assert by_genospecies["burgdorferi"] == 8  # real strain diversity hits the cap
+    assert tiers_by_genospecies["burgdorferi"] == "A"
+    assert tiers_by_genospecies["garinii"] == "B"  # represented from ITS OWN best tier, not excluded
     assert len(lp54["selected"]) > 20  # real diversity, well beyond one-per-genospecies
 
 

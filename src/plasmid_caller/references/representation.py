@@ -5,14 +5,16 @@ Per the plan: prefer complete, validated references, but select potentially
 MULTIPLE representatives per family to preserve genospecies diversity --
 not a single farthest-first or length-based pick that would favor an
 unusual fragment over a biologically useful representative. Concretely:
-within each family, every tier is ranked (A > B > C > D) and the pool is
-restricted to the family's own best available tier (never fall back to a
-worse tier just because a better one exists for a different family -- a
-family stuck at Tier C because no FASTA-only circular evidence exists for
-anyone, per completeness_survey.py, still gets real representatives chosen
-from its own best tier, not silently dropped). Within that best tier, up to
-`max_per_genospecies` representatives are kept per genospecies present
-there, longest first -- used only as a tiebreak among otherwise-equal
+within each family, tiers are ranked (A > B > C > D) PER GENOSPECIES, not
+family-wide -- a family stuck at Tier C because no FASTA-only circular
+evidence exists for anyone, per completeness_survey.py, still gets real
+representatives chosen from its own best tier, and a genospecies whose own
+best candidate only reaches Tier B is NOT excluded just because some OTHER
+genospecies in the same family reached Tier A (an earlier version of this
+function computed one best_tier across the whole family and did exactly
+that -- see the fix below for how a real held-out test caught it). Within
+each genospecies's own best tier, up to `max_per_genospecies` representatives
+are kept, longest first -- used only as a tiebreak among otherwise-equal
 candidates, never as the primary selection criterion, per the plan's own
 guardrail that length alone proves nothing.
 
@@ -36,19 +38,33 @@ comparison: mismatches dropped 7 (N=1) -> 6 (N=2) -> 3 (N=3) -> 3 (N=5) ->
 achievable benefit; N=15 (741 refs, nearly half the full 1161-reference
 pool) buys essentially nothing further.
 
-KNOWN REMAINING LIMITATION, confirmed not fixable by raising N further: the
-2 mismatches that persist at every N tested (B31's own lp28-1 and lp56) are
-excluded for a DIFFERENT reason entirely -- this module only ever draws
-from a family's single best available tier, and both of these specific,
-otherwise excellent, long-standing references are Tier D (one genuinely
-resolved terminus, one genuinely absent -- see quality_tiers.py) while
-Tier A exists elsewhere in the same family from other strains. Since
-burgdorferi is by far the most strain-rich genospecies, reaching down to
-one specific Tier D entry would need an impractically large N. This is
-really a Part C tier-harshness question (should "one resolved + one
-confirmed-absent terminus" get the same Tier D as "both ends broken"?),
-deliberately left open rather than reopening quality_tiers.py again this
-session -- tracked in project memory, not implemented here.
+FOLLOW-UP FIX, found by a real held-out cross-genospecies test: the 2
+B31-specific mismatches above (lp28-1, lp56) turned out to share a root
+cause with a much bigger, previously-hidden problem. Both are Tier D (one
+resolved terminus, one genuinely absent), and this module's family-wide
+best_tier meant NO genospecies could ever select a Tier D/B/C candidate
+once ANY genospecies in the family reached Tier A -- not just for B31
+specifically. A held-out test against 3 genuinely novel genospecies
+(none in either reference pool during the test) found this was the EXACT
+cause of every single newly-introduced misclassification: the true
+best-matching strain was always excluded by this same family-wide rule,
+not by max_per_genospecies being too small. Fixed two things together:
+(1) completeness_survey.py no longer grades "one resolved + one absent"
+terminus the same as a confirmed defect (see that module), and (2) best_tier
+here is now computed PER GENOSPECIES, not family-wide (see the code below).
+Together these closed the gap entirely on the held-out test: 10/52 wrong
+with the reduced set vs. 11/52 wrong with the full pool minus the held-out
+strain itself (i.e. the reduced set was, if anything, marginally BETTER,
+mostly because it never returns an unresolved compound "+" label). B31's
+own lp28-1/lp56 mismatches specifically persist even after both fixes --
+confirmed this is because burgdorferi itself has OTHER Tier A candidates
+for both families, so B31's own Tier D entries still correctly lose on
+their own genospecies's merits, not a rule bug. The remaining ~21% baseline
+error rate (11/52) is pre-existing cp32-/lp28-paralog confusion inherent to
+whole-plasmid BLAST on these near-identical subtypes, present even with
+nearly the full reference pool -- not something reference curation alone
+can fix (see gene_content.py/synteny.py for the Pfam-based alternative
+signal this project built specifically because of that limitation).
 
 Deliberately NOT attempted here: distinguishing genuine "known organizational
 variants" or "distinct gene content and syntenic arrangements" within one
@@ -87,18 +103,29 @@ def build_family_manifest(tiered_references, *, max_per_genospecies: int = DEFAU
 
     manifest = {}
     for family, candidates in by_family.items():
-        best_tier = min((c.quality_tier for c in candidates), key=lambda t: TIER_RANK[t])
         by_genospecies = collections.defaultdict(list)
         for c in candidates:
             by_genospecies[c.genospecies].append(c)
 
         selected, excluded = [], []
         for genospecies, group in by_genospecies.items():
+            # Best tier is per (family, genospecies), NOT family-wide: an
+            # earlier version of this function computed one best_tier across
+            # every genospecies in the family, which meant a genospecies
+            # whose own best candidate was Tier B got ZERO representation
+            # whenever some OTHER genospecies reached Tier A -- directly
+            # undermining the diversity this function exists to preserve.
+            # Confirmed by a real held-out cross-genospecies test: fixing
+            # completeness_survey.py's asymmetric-terminus harshness (see
+            # that module) had no effect at all on real misclassifications
+            # until this was fixed too, because the family-wide rule kept
+            # discarding the newly-upgraded Tier B candidates anyway.
+            best_tier = min((c.quality_tier for c in group), key=lambda t: TIER_RANK[t])
             at_best_tier = [c for c in group if c.quality_tier == best_tier]
             for c in group:
                 if c.quality_tier != best_tier:
-                    excluded.append((c, f"lower tier ({c.quality_tier}) than this family's best "
-                                          f"available tier ({best_tier})"))
+                    excluded.append((c, f"lower tier ({c.quality_tier}) than this genospecies's own best "
+                                          f"available tier for {family!r} ({best_tier})"))
             if not at_best_tier:
                 continue
             at_best_tier.sort(key=lambda r: (-(r.length or 0), r.id))
