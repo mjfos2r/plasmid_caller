@@ -104,8 +104,9 @@ class ReferenceRecord(Record):
     genospecies: str | None = None
     length: int | None = None
     quality_tier: str | None = None  # Phase 3; None until curated
+    tier_rationale: str | None = None  # Phase 3 Part C: why this tier, e.g. "both termini resolved"
     release: str | None = None  # reference db version tag, e.g. "v10"
-    schema_version: int = 1
+    schema_version: int = 2
 
     def __post_init__(self):
         if self.source_db not in SOURCE_DBS:
