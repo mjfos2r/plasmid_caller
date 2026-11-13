@@ -18,10 +18,9 @@ a real signal from terminal_evidence, mapped onto the plan's own Phase 3
 Part B vocabulary: "supported_complete" / "likely_complete" / "partial" /
 "unresolved".
 """
-from ..blast_manager import BlastManager
 from ..evidence.terminal import terminal_evidence
 from ..models import SequenceRecord, sequence_hash
-from .inventory import DEFAULT_WP_DATABASE
+from .inventory import DEFAULT_WP_DATABASE, _blastdbcmd_fasta_sequences
 
 COMPLETENESS_LEVELS = frozenset({"supported_complete", "likely_complete", "partial", "unresolved"})
 
@@ -45,19 +44,7 @@ def wp_reference_sequences(database=DEFAULT_WP_DATABASE, blast_manager=None) -> 
     """accession -> full nucleotide sequence, read directly from the live WP
     BLAST db -- there is no plain multi-FASTA of the current 1161-reference
     pool checked into the repo, only this db."""
-    blast_manager = blast_manager or BlastManager()
-    result = blast_manager.run_blast_command("blastdbcmd", db=str(database), entry="all", outfmt="%f")
-    sequences, accession, chunks = {}, None, []
-    for line in result.stdout.splitlines():
-        if line.startswith(">"):
-            if accession is not None:
-                sequences[accession] = "".join(chunks)
-            accession, chunks = line[1:].split()[0], []
-        else:
-            chunks.append(line.strip())
-    if accession is not None:
-        sequences[accession] = "".join(chunks)
-    return sequences
+    return _blastdbcmd_fasta_sequences(database, blast_manager)
 
 
 def _completeness_level(end_grades: dict) -> str:

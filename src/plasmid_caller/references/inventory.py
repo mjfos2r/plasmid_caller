@@ -87,6 +87,31 @@ def load_reference_taxa(path=DEFAULT_REFERENCE_TAXA) -> dict:
                 for row in csv.DictReader(f, delimiter="\t")}
 
 
+def _blastdbcmd_fasta_sequences(database, blast_manager=None) -> dict[str, str]:
+    """accession -> full sequence (nucleotide or protein, whichever
+    `database` is), read directly from a live BLAST db via blastdbcmd --
+    shared by pf32_reference_sequences below and
+    completeness_survey.wp_reference_sequences."""
+    blast_manager = blast_manager or BlastManager()
+    result = blast_manager.run_blast_command("blastdbcmd", db=str(database), entry="all", outfmt="%f")
+    sequences, accession, chunks = {}, None, []
+    for line in result.stdout.splitlines():
+        if line.startswith(">"):
+            if accession is not None:
+                sequences[accession] = "".join(chunks)
+            accession, chunks = line[1:].split()[0], []
+        else:
+            chunks.append(line.strip())
+    if accession is not None:
+        sequences[accession] = "".join(chunks)
+    return sequences
+
+
+def pf32_reference_sequences(database=DEFAULT_PF32_DATABASE, blast_manager=None) -> dict[str, str]:
+    """accession -> protein sequence, read directly from the live PF32 BLAST db."""
+    return _blastdbcmd_fasta_sequences(database, blast_manager)
+
+
 def _pf32_lengths(database=DEFAULT_PF32_DATABASE, blast_manager=None) -> dict:
     """accession -> protein length, from blastdbcmd -- reference_taxa.tsv and
     the WP parsing dict don't carry a length field for PF32 (unlike WP, there
