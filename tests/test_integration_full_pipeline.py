@@ -1,9 +1,10 @@
 """End-to-end integration check: every evidence source built so far (legacy
 PF32/WP adapter, terminal/topology, circularization placeholder, gene-content
-BLAST, gene-content annotation), run together on real contigs from the
-bundled B31 genome, sharing one SequenceRecord per contig (so everything
-dedupes under the same content hash, as Phase 1's store was designed for),
-persisted through the real EvidenceStore + SQLite index, and queried back.
+BLAST, gene-content annotation, partition_block synteny BLAST/annotation,
+completeness), run together on real contigs from the bundled B31 genome,
+sharing one SequenceRecord per contig (so everything dedupes under the same
+content hash, as Phase 1's store was designed for), persisted through the
+real EvidenceStore + SQLite index, and queried back.
 
 This is not a replacement for each module's own unit tests -- it's a
 regression net for the thing none of those can catch alone: that all these
@@ -23,7 +24,10 @@ from plasmid_caller.evidence import (
     adapt_contig,
     annotation_gene_content_evidence,
     circularization_evidence,
+    completeness_evidence,
     gene_content_evidence,
+    synteny_partition_block_annotation_evidence,
+    synteny_partition_block_blast_evidence,
     terminal_evidence,
 )
 from plasmid_caller.ingest.gbff import parse_gbff
@@ -122,8 +126,14 @@ def test_full_pipeline_coheres_across_every_evidence_source(
         gc_annot_ev = annotation_gene_content_evidence(
             sequence_record, contig_features[contig_id], analysis_run_id=run.id,
         )
+        syn_blast_ev = synteny_partition_block_blast_evidence(sequence_record, seq, analysis_run_id=run.id)
+        syn_annot_ev = synteny_partition_block_annotation_evidence(
+            sequence_record, contig_features[contig_id], analysis_run_id=run.id,
+        )
+        completeness_ev = completeness_evidence(sequence_record, terminal_ev, analysis_run_id=run.id)
 
-        all_evidence = legacy_evidence + terminal_ev + circ_ev + gc_blast_ev + gc_annot_ev
+        all_evidence = (legacy_evidence + terminal_ev + circ_ev + gc_blast_ev + gc_annot_ev
+                         + syn_blast_ev + syn_annot_ev + completeness_ev)
         for ev in all_evidence:
             assert ev.sequence_id == sequence_record.id
             store.save("evidence", ev)
@@ -157,12 +167,30 @@ def test_full_pipeline_coheres_across_every_evidence_source(
     assert gc_blast_by_family["pf49"].status == "hit"
     gc_annot_by_family = {e.metrics["family"]: e for e in lp54["evidence_by_method"]["gene_content_annotation"]}
     assert gc_annot_by_family["pf02414"].metrics["pseudo"] is True  # BB_A18, the known pseudogene
+    # Both synteny methods see the block intact and canonically ordered on lp54,
+    # independent of the pf02414 pseudogene above -- a dead gene hasn't moved.
+    assert lp54["evidence_by_method"]["synteny_partition_block_blast"][0].metrics["grade"] == "collinear"
+    assert lp54["evidence_by_method"]["synteny_partition_block_annotation"][0].metrics["grade"] == "collinear"
+    # lp54's 3' end is "internal" (see terminal.py's own real-assembly caveat), so with
+    # no topology_claim set here, completeness can't tell that apart from a circular
+    # replicon that was never going to have termini -- "untested" is the honest call.
+    lp54_completeness = lp54["evidence_by_method"]["completeness"][0]
+    assert lp54_completeness.status == "untested"
+    assert lp54_completeness.metrics["grade"] == "untested"
 
     cp26 = results_by_contig["cp26"]
     assert cp26["classification"].major_family == "cp26"
     gc_annot_cp26 = {e.metrics["family"]: e for e in cp26["evidence_by_method"]["gene_content_annotation"]}
     assert gc_annot_cp26["pf02890"].metrics["pseudo"] is True  # BB_B11, the known pseudogene
     assert gc_annot_cp26["pf02414"].metrics["pseudo"] is False
+    assert cp26["evidence_by_method"]["synteny_partition_block_blast"][0].metrics["grade"] == "collinear"
+    assert cp26["evidence_by_method"]["synteny_partition_block_annotation"][0].metrics["grade"] == "collinear"
+    # cp26 is circular (no telomeres expected at all) -- both ends genuinely show
+    # "absent", and without a declared topology_claim that's still "untested" here
+    # too, exactly the ambiguity completeness.py's docstring describes.
+    cp26_completeness = cp26["evidence_by_method"]["completeness"][0]
+    assert cp26_completeness.status == "untested"
+    assert cp26_completeness.metrics["terminal_grades"] == {"5p": "absent", "3p": "absent"}
 
     # --- Store + index round-trip: everything just written is queryable back ---
     db_path = tmp_path / "index.sqlite3"
@@ -174,8 +202,9 @@ def test_full_pipeline_coheres_across_every_evidence_source(
             "SELECT COUNT(*) FROM evidence WHERE sequence_id = ?", (lp54_id,)
         ).fetchone()[0]
         # pf32 + wp (legacy) + terminal x2 + circularization + gene_content_blast x3
-        # + gene_content_annotation x3 = 11 records for this one contig.
-        assert seq_evidence_count == 11
+        # + gene_content_annotation x3 + synteny_partition_block_blast + _annotation
+        # + completeness = 14 records for this one contig.
+        assert seq_evidence_count == 14
 
         methods_present = {
             row["method"] for row in
@@ -184,6 +213,8 @@ def test_full_pipeline_coheres_across_every_evidence_source(
         assert methods_present == {
             "pf32", "wp", "terminal", "circularization",
             "gene_content_blast", "gene_content_annotation",
+            "synteny_partition_block_blast", "synteny_partition_block_annotation",
+            "completeness",
         }
 
         classifications = conn.execute(

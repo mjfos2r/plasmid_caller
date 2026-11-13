@@ -130,7 +130,9 @@ class EvidenceRecord(Record):
     sequence_id: str
     assembly_id: str
     contig_id: str
-    method: str  # "pf32" | "wp" | "terminal" | "topology" | "gene_content" | "synteny" | "completeness"
+    method: str  # "pf32" | "wp" | "terminal" | "circularization" | "gene_content_blast" |
+    # "gene_content_annotation" | "synteny_partition_block_blast" | "synteny_partition_block_annotation" |
+    # "completeness"
     status: str
     target_reference_id: str | None = None
     metrics: dict = field(default_factory=dict)
