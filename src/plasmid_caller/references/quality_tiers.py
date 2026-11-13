@@ -36,17 +36,20 @@ alone proves nothing.
 import dataclasses
 import statistics
 
+from .inventory import is_compound_label
+
 MIN_PEER_GROUP_SIZE = 3
 FRAGMENT_LENGTH_RATIO = 0.5  # below this fraction of the family's own median length
 
 
 def family_peer_medians(references, *, min_group_size: int = MIN_PEER_GROUP_SIZE) -> dict:
-    """family name -> median length, for every unambiguously-named (no "+")
-    family with at least `min_group_size` members. A compound ambiguous
-    label ("cp32-1+5") has no single peer group to compare against."""
+    """family name -> median length, for every unambiguously-named family
+    with at least `min_group_size` members. A compound ambiguous label
+    (see inventory.is_compound_label) has no single peer group to compare
+    against."""
     groups: dict[str, list[int]] = {}
     for ref in references:
-        if "+" in ref.name or ref.length is None:
+        if is_compound_label(ref.name) or ref.length is None:
             continue
         groups.setdefault(ref.name, []).append(ref.length)
     return {name: statistics.median(lengths) for name, lengths in groups.items()
@@ -54,7 +57,7 @@ def family_peer_medians(references, *, min_group_size: int = MIN_PEER_GROUP_SIZE
 
 
 def _tier_and_reason(ref, *, completeness_level: str | None, peer_medians: dict) -> tuple[str, str]:
-    is_ambiguous = "+" in ref.name
+    is_ambiguous = is_compound_label(ref.name)
     median = None if is_ambiguous else peer_medians.get(ref.name)
     if median is not None and ref.length is not None and ref.length < FRAGMENT_LENGTH_RATIO * median:
         return "D", (f"length {ref.length} is under {FRAGMENT_LENGTH_RATIO:.0%} of {ref.name}'s own "

@@ -80,6 +80,8 @@ cases.
 """
 import collections
 
+from .inventory import is_compound_label
+
 TIER_RANK = {"A": 0, "B": 1, "C": 2, "D": 3}
 DEFAULT_MAX_PER_GENOSPECIES = 8
 
@@ -94,11 +96,11 @@ def build_family_manifest(tiered_references, *, max_per_genospecies: int = DEFAU
     """
     ambiguous = [(r, f"compound unresolved family label {r.name!r} -- needs identity review "
                       "before it can represent any specific family")
-                 for r in tiered_references if "+" in r.name]
+                 for r in tiered_references if is_compound_label(r.name)]
 
     by_family = collections.defaultdict(list)
     for ref in tiered_references:
-        if "+" not in ref.name:
+        if not is_compound_label(ref.name):
             by_family[ref.name].append(ref)
 
     manifest = {}

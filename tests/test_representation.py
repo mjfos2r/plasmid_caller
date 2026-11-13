@@ -9,7 +9,7 @@ import dataclasses
 import pytest
 
 from plasmid_caller.references.completeness_survey import assess_reference_completeness, wp_reference_sequences
-from plasmid_caller.references.inventory import build_wp_reference_records
+from plasmid_caller.references.inventory import build_wp_reference_records, is_compound_label
 from plasmid_caller.references.quality_tiers import assign_quality_tiers
 from plasmid_caller.references.representation import build_family_manifest
 
@@ -97,7 +97,7 @@ def test_compound_ambiguous_labels_are_excluded_from_every_family(manifest_and_a
     ambiguous_ids = {r.id for r, _ in ambiguous}
     assert "CP019756.1" in ambiguous_ids  # cp32-5+1, seen directly in Part C's own tests
     for ref, reason in ambiguous:
-        assert "+" in ref.name
+        assert is_compound_label(ref.name)
         assert "identity review" in reason
     all_family_ids = {r.id for v in manifest.values() for r in v["selected"] + [x for x, _ in v["excluded"]]}
     assert ambiguous_ids.isdisjoint(all_family_ids)

@@ -75,13 +75,17 @@ def test_pf32_records_cover_every_pf32_row_in_reference_taxa():
         assert type(r).from_json(r.to_json()) == r
 
 
-def test_pf32_special_case_and_hash_sub_numbering_are_not_flagged_ambiguous():
+def test_hash_sub_numbering_is_not_flagged_ambiguous_but_dash_joined_compounds_are():
     """"#"-sub-numbered labels (e.g. lp32-3#2) are a real structural
-    distinction, not an unresolved multi-family call -- only "+" compound
-    labels (none currently exist in the live PF32 pool) should ever be
-    flagged for review."""
+    distinction, not an unresolved multi-family call, so must never be
+    flagged. "lp36-28-4" IS a real compound label in the live PF32 pool
+    (ambiguous between lp36 and lp28-4, written with dashes instead of
+    "+") -- caught by the Phase 6 benchmark as a gap in an earlier,
+    "+"-only version of this check."""
     records = build_pf32_reference_records()
-    assert flag_ambiguous_pf32_calls(records) == []
+    flagged_names = {r.name for r in flag_ambiguous_pf32_calls(records)}
+    assert "lp32-3#2" not in flagged_names
+    assert flagged_names == {"lp36-28-4"}
 
 
 def test_default_release_derived_from_the_live_blast_db_metadata():

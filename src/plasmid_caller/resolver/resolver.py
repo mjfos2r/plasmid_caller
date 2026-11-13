@@ -39,6 +39,7 @@ import re
 from collections import defaultdict
 
 from ..models import Classification, new_id
+from ..references.inventory import is_compound_label
 from ..scoring import CHROMOSOME_MIN_BP
 
 RESOLVER_VERSION = "resolver-v2"
@@ -55,17 +56,18 @@ def parse_family_name(name: str | None) -> tuple[str | None, str | None]:
     development plan's own example) -- a name with no numbered subfamily
     suffix (e.g. "lp54") is a singleton family with no subfamily
     distinction in nature, so subfamily stays None rather than duplicating
-    major_family. A compound ambiguous label ("cp32-1+5", see
-    references/inventory.py's flag_ambiguous_pf32_calls) or anything not
-    matching the established lp/cp/chromosome naming convention returns
-    (None, None) -- the caller decides what that means for uncertainty,
-    this function only ever parses, never guesses.
+    major_family. A compound ambiguous label (see
+    references/inventory.py's is_compound_label -- "cp32-1+5", or the same
+    ambiguity written with dashes, "cp32-5-1") or anything not matching the
+    established lp/cp/chromosome naming convention returns (None, None) --
+    the caller decides what that means for uncertainty, this function only
+    ever parses, never guesses.
     """
     if not name:
         return None, None
     if name.lower() == "chromosome":
         return "chromosome", None
-    if "+" in name:
+    if is_compound_label(name):
         return None, None
     match = _FAMILY_PATTERN.match(name)
     if not match:
@@ -82,19 +84,39 @@ def _first_or_none(evidence_list):
     return evidence_list[0] if evidence_list else None
 
 
+def _effective_pf32_call(pf32):
+    """(name, is_fusion) -- scoring.py's own _concat_pf32 joins DISTINCT
+    family names found at separate PF32 loci with ":::" (a genuine
+    cross-family fusion), but when every locus named the SAME family it
+    instead returns that one name with a trailing "*" marker (just more
+    than one PF32-like hit for a family already agreed on -- not a
+    fusion). Conflating these was a real bug, caught by the Phase 6
+    benchmark: it produced literal major_family values like "lp25*"
+    instead of resolving the real, agreed-on family name.
+    """
+    if pf32 is None:
+        return None, False
+    if not pf32.metrics.get("multiple_loci"):
+        return pf32.metrics.get("plasmid_name"), False
+    concat = pf32.metrics.get("concat_call") or pf32.metrics.get("plasmid_name")
+    if concat and ":::" in concat:
+        return concat, True
+    return (concat or "").rstrip("*") or pf32.metrics.get("plasmid_name"), False
+
+
 def _resolve_identity(pf32, wp):
     """(major_family, subfamily, supporting_ids, contradicting_ids,
     uncertainty, rule) from the pf32/wp EvidenceRecord pair alone."""
-    pf32_name = pf32.metrics.get("plasmid_name") if pf32 else None
+    pf32_name, pf32_is_fusion = _effective_pf32_call(pf32)
     wp_name = wp.metrics.get("plasmid_name") if wp else None
     pf32_ok = pf32 is not None and pf32.status == "hit"
     wp_ok = wp is not None and wp.status == "hit"
 
-    if pf32 is not None and pf32.metrics.get("multiple_loci"):
-        concat = pf32.metrics.get("concat_call") or pf32_name
-        major, sub = parse_family_name(concat)
-        return (major or concat, sub, [pf32.id], [], None,
-                "PF32 found hits at separate loci; the call joins them as a fusion.", "fusion")
+    if pf32_is_fusion:
+        major, sub = parse_family_name(pf32_name)
+        return (major or pf32_name, sub, [pf32.id], [], None,
+                "PF32 found hits at separate loci naming different families; the call joins them as a "
+                "fusion.", "fusion")
 
     if not pf32_ok and not wp_ok:
         contradicting = [e.id for e in (pf32, wp) if e is not None]

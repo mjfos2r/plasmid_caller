@@ -178,10 +178,27 @@ def build_pf32_reference_records(*, reference_taxa=None, lengths=None,
     return records
 
 
+def is_compound_label(name: str) -> bool:
+    """A compound, unresolved call across multiple plasmid types --
+    "cp32-1+5" (explicit), or the same ambiguity written with dashes
+    instead ("cp32-5-1", "cp32-3-lp25", "lp36-28-4"): found by the Phase 6
+    benchmark as a real gap in the original "+"-only check -- these
+    dash-joined names were silently treated as ordinary, clean subfamily
+    labels everywhere (reference grouping, tiering, the resolver), when
+    they're exactly the same kind of unresolved identity as the "+" ones.
+
+    NOT the real structural "#" sub-numbering ("lp32-3#2", one dash) or an
+    ordinary subfamily label ("lp28-1", one dash) -- checked directly
+    against the live pool before picking ">= 2 dashes" as the rule: zero
+    clean single-subfamily names have two dashes, so this doesn't misfire
+    on real labels.
+    """
+    return "+" in name or name.count("-") >= 2
+
+
 def flag_ambiguous_pf32_calls(records: list[ReferenceRecord]) -> list[ReferenceRecord]:
     """References whose `name` is a compound, unresolved call across
-    multiple plasmid types ("cp32-1+5", not the real structural "#"
-    sub-numbering like "lp32-3#2") -- candidates for the kind of per-case
-    identity review new_db/pf32_name_corrections.tsv already documents,
-    not something this module resolves itself."""
-    return [r for r in records if "+" in r.name]
+    multiple plasmid types -- candidates for the kind of per-case identity
+    review new_db/pf32_name_corrections.tsv already documents, not
+    something this module resolves itself."""
+    return [r for r in records if is_compound_label(r.name)]

@@ -96,6 +96,23 @@ def test_multiple_pf32_loci_sets_structural_variant_fusion():
     assert cls.supporting_evidence_ids == [pf32.id]
 
 
+def test_multiple_pf32_loci_naming_the_same_family_is_not_a_fusion():
+    """scoring.py's own _concat_pf32 appends a trailing "*" (not ":::")
+    when every PF32 locus named the SAME family -- real case caught by the
+    Phase 6 benchmark: a bavariensis lp25 contig had two PF32 loci, both
+    "lp25", giving concat_call="lp25*". An earlier version of this resolver
+    treated that as a fusion and returned the literal string "lp25*" as
+    major_family instead of resolving the real, agreed-on family."""
+    pf32 = _ev("pf32", "hit", {"plasmid_name": "lp25", "multiple_loci": True, "concat_call": "lp25*"})
+    wp = _ev("wp", "hit", {"plasmid_name": "lp25"})
+    cls = resolve_classification([pf32, wp], analysis_run_id="run1", sequence_record=_seq_record())
+
+    assert cls.major_family == "lp25"
+    assert cls.subfamily is None
+    assert cls.structural_variant is None
+    assert cls.uncertainty is None
+
+
 def test_chromosome_override_for_large_contigs_mirrors_legacy():
     pf32 = _ev("pf32", "below_threshold", {"plasmid_name": "lp28-1"})  # a spurious small-gene hit
     wp = _ev("wp", "hit", {"plasmid_name": "chromosome"})
