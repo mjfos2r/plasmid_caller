@@ -25,7 +25,7 @@ git switch web-viewer
 ```
 
 ```bash
-gcloud auth login mikejoshfoster@gmail.com
+gcloud auth login
 gcloud config set project <PROJECT_ID>
 gcloud config list            # confirm before continuing
 gcloud auth configure-docker us-east1-docker.pkg.dev
