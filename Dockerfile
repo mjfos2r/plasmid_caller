@@ -1,11 +1,11 @@
 FROM python:3.13-slim
 COPY --from=ghcr.io/astral-sh/uv:0.7.8 /uv /uvx /bin/
 
-LABEL org.opencontainers.image.authors="mfoster11@mgh.harvard.edu" \
+LABEL org.opencontainers.image.authors="Michael J. Foster" \
     org.opencontainers.image.source="https://github.com/mjfos2r/plasmid_caller" \
     org.opencontainers.image.description="Python3 application for the classification of plasmids in Borrelia burgdorferi genome assemblies" \
     org.opencontainers.image.version="1.0.0" \
-    maintainer="mfoster11@mgh.harvard.edu"
+    maintainer="Michael J. Foster"
 
 RUN apt-get update && apt-get install -y \
     build-essential \
